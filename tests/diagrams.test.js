@@ -1,7 +1,7 @@
 // tests/diagrams.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { softmax, arcPath, staggerDelay, pairwiseVerdict, has, builders } = require('../assets/diagrams.js');
+const { softmax, arcPath, staggerDelay, pairwiseVerdict, has, builders, overviews } = require('../assets/diagrams.js');
 
 test('softmax at T=1 for logits 2,1 gives 73% / 27%', () => {
   const [a, b] = softmax([2, 1], 1);
@@ -102,4 +102,18 @@ test('transformers follows puzzles through attention, both residuals and softmax
   assert.ok(text.includes('FFN(x) = ReLU(x·W1)·W2'));
   assert.ok(text.includes('[5, 5.5] + [1, 2] = [6, 7.5]'));
   assert.ok(text.includes('[0.45, 0.45, 0.10]'));
+});
+
+test('mixture-of-experts and transformers keep their simple overview diagrams', () => {
+  for (const slug of ['mixture-of-experts', 'transformers']) {
+    const labels = [];
+    overviews[slug]({
+      makeFigure: () => ({ figure: {}, svg: {} }),
+      svgNode: (_, tag, attrs, text) => { if (tag === 'text') labels.push(text); },
+      box: (_, { label }) => labels.push(label),
+      arrow() {}
+    });
+    assert.ok(labels.length > 0, slug);
+  }
+  assert.ok(Object.keys(overviews).every(has), 'every overview pairs with a detailed diagram');
 });

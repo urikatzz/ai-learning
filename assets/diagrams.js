@@ -1557,11 +1557,64 @@
     return figure;
   };
 
+  // Simpler overview diagrams shown above a term's detailed worked example.
+  const overviews = {};
+
+  overviews.transformers = ({ svgNode, makeFigure, box }) => {
+    const { figure, svg } = makeFigure({
+      title: 'Attention: each token weighs the others',
+      alt: 'In the sentence dog chased its tail, the token its attends most strongly to dog, less to chased, and least to tail.',
+      caption: 'Arc thickness shows attention weight. Here "its" leans most on "dog" to resolve what it refers to. The weights are illustrative.',
+      height: 180
+    });
+    const tokens = [['dog', 60], ['chased', 170], ['its', 290], ['tail', 400]];
+    const links = [[60, 3.6, 78, 'blue'], [170, 2, 48, 'purple'], [400, 1.2, 40, 'orange']];
+    links.forEach(([x, width, lift, tone], i) => {
+      svgNode(svg, 'path', {
+        d: arcPath(290, x, 120, lift), pathLength: 1, class: `dg-stroke dg-draw dg-${tone}`,
+        style: `--i:${i + 4};stroke-width:${width}`
+      });
+    });
+    tokens.forEach(([label, cx], i) => {
+      box(svg, { x: cx - 38, y: 126, w: 76, h: 36, label, tone: 'teal', index: i, solid: label === 'its' });
+    });
+    return figure;
+  };
+
+  overviews['mixture-of-experts'] = ({ svgNode, makeFigure, box, arrow }) => {
+    const { figure, svg } = makeFigure({
+      title: 'A router picks a few experts',
+      alt: 'A token goes to a router, which sends it to two of four experts, experts 1 and 3. The other two experts do not run for this token.',
+      caption: 'In a sparse mixture-of-experts layer only the selected experts process each token, so total parameters can be much larger than those used per token. Other layers are usually shared, and the chosen experts here are illustrative.',
+      height: 232
+    });
+    box(svg, { x: 12, y: 90, w: 80, label: 'Token', tone: 'blue', index: 0 });
+    arrow(svg, { x1: 92, y1: 112, x2: 128, y2: 112, tone: 'blue', index: 1 });
+    box(svg, { x: 132, y: 90, w: 84, label: 'Router', tone: 'purple', index: 2, solid: true });
+    const chosen = [true, false, true, false];
+    chosen.forEach((on, i) => {
+      const cy = 29 + i * 52;
+      svgNode(svg, 'path', { d: `M216 112L340 ${cy}`, pathLength: 1, class: on ? 'dg-stroke dg-draw dg-teal' : 'dg-dash dg-blue dg-pop', style: `--i:${3 + i}` });
+      box(svg, { x: 340, y: cy - 17, w: 120, h: 34, label: `Expert ${i + 1}`, tone: on ? 'teal' : 'blue', index: 3 + i, solid: on });
+      if (on) svgNode(svg, 'circle', { r: 6, class: 'dg-dot dg-teal dg-travel', style: `offset-path:path('M216 112L340 ${cy}')` });
+    });
+    svgNode(svg, 'text', { x: 174, y: 190, 'text-anchor': 'middle', class: 'dg-small' }, 'top-2 of 4 run');
+    return figure;
+  };
+
+
   const h = { svgNode, makeFigure, box, arrow, ring };
   function has(slug) { return Object.prototype.hasOwnProperty.call(builders, slug); }
-  function build(slug) { return builders[slug](h); }
+  // Terms with an overview get both figures: the simple picture first, then the worked example.
+  function build(slug) {
+    const detailed = builders[slug](h);
+    if (!overviews[slug]) return detailed;
+    const both = document.createDocumentFragment();
+    both.append(overviews[slug](h), detailed);
+    return both;
+  }
 
-  const api = { softmax, arcPath, staggerDelay, pairwiseVerdict, has, build, builders };
+  const api = { softmax, arcPath, staggerDelay, pairwiseVerdict, has, build, builders, overviews };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Diagrams = api;
 })(typeof window !== 'undefined' ? window : globalThis);
