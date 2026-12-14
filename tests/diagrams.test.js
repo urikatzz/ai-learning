@@ -1,7 +1,7 @@
 // tests/diagrams.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { softmax, arcPath, staggerDelay, pairwiseVerdict, has } = require('../assets/diagrams.js');
+const { softmax, arcPath, staggerDelay, pairwiseVerdict, has, builders } = require('../assets/diagrams.js');
 
 test('softmax at T=1 for logits 2,1 gives 73% / 27%', () => {
   const [a, b] = softmax([2, 1], 1);
@@ -70,4 +70,36 @@ test('serving and parallelism diagrams are registered', () => {
   assert.ok(has('continuous-batching'));
   assert.ok(has('tensor-parallelism'));
   assert.ok(has('pipeline-parallelism'));
+});
+
+// Collect the visible labels from a builder without a browser DOM.
+function diagramText(slug) {
+  const labels = [];
+  builders[slug]({
+    makeFigure: () => ({ figure: { classList: new Set() } }),
+    svgNode: (_, tag, attrs, text) => { if (tag === 'text') labels.push(text); },
+    box: (_, { label }) => labels.push(label),
+    arrow() {}
+  });
+  return labels.join(' ');
+}
+
+test('mixture-of-experts shows the router probabilities and the top-2 weighted sum', () => {
+  assert.ok(has('mixture-of-experts'));
+  const text = diagramText('mixture-of-experts');
+  assert.ok(text.includes('[0.55, 0.12, 0.25, 0.08]'));
+  assert.ok(text.includes('E1 → 0.55/0.80 ≈ 0.69'));
+  assert.ok(text.includes('E3 → 0.25/0.80 ≈ 0.31'));
+  assert.ok(text.includes('0.7·[2, 4] + 0.3·[6, 2] = [3.2, 3.4]'));
+});
+
+test('transformers follows puzzles through attention, both residuals and softmax', () => {
+  assert.ok(has('transformers'));
+  const text = diagramText('transformers');
+  assert.ok(text.includes('puzzles'));
+  assert.ok(text.includes('0.5·[2, 6] + 0.5·[4, 3] = [3, 4.5]'));
+  assert.ok(text.includes('[2, 1] + [3, 4.5] = [5, 5.5]'));
+  assert.ok(text.includes('FFN(x) = ReLU(x·W1)·W2'));
+  assert.ok(text.includes('[5, 5.5] + [1, 2] = [6, 7.5]'));
+  assert.ok(text.includes('[0.45, 0.45, 0.10]'));
 });

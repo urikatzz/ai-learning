@@ -161,23 +161,89 @@
     return figure;
   };
 
-  builders.transformers = ({ svgNode, makeFigure, box }) => {
+  builders.transformers = ({ svgNode, makeFigure, box, arrow }) => {
     const { figure, svg } = makeFigure({
-      title: 'Attention: each token weighs the others',
-      alt: 'In the sentence dog chased its tail, the token its attends most strongly to dog, less to chased, and least to tail.',
-      caption: 'Arc thickness shows attention weight. Here "its" leans most on "dog" to resolve what it refers to. The weights are illustrative.',
-      height: 180
+      title: 'One Transformer block, step by step, with numbers',
+      alt: 'The token “puzzles” starts at [2, 1]. Its query matches the keys for “toddlers” and “puzzles” equally, so attention averages their values to [3, 4.5]. Adding the input gives [5, 5.5]. The feed-forward network returns [1, 2]. The second addition gives [6, 7.5]. The output layer assigns 45% each to toddlers and kids and 10% to adults.',
+      caption: 'The query for “puzzles” has a dot product of 6 with each key. Both scores stay equal after division by √2. Each residual adds the input back. This single-head example omits normalization and positional information. Step 7 uses a separate output layer with three possible words.',
+      width: 424, height: 754
     });
-    const tokens = [['dog', 60], ['chased', 170], ['its', 290], ['tail', 400]];
-    const links = [[60, 3.6, 78, 'blue'], [170, 2, 48, 'purple'], [400, 1.2, 40, 'orange']];
-    links.forEach(([x, width, lift, tone], i) => {
-      svgNode(svg, 'path', {
-        d: arcPath(290, x, 120, lift), pathLength: 1, class: `dg-stroke dg-draw dg-${tone}`,
-        style: `--i:${i + 4};stroke-width:${width}`
-      });
+    figure.classList.add('dg-worked');
+    const steps = [
+      [30, 'Embedding', 'teal'],
+      [76, 'Projections', 'blue'],
+      [199, 'Attention for “puzzles”', 'blue'],
+      [294, 'Residual', 'orange'],
+      [338, 'Feed-forward', 'purple'],
+      [482, 'Residual', 'orange'],
+      [526, 'Next-token prediction', 'teal']
+    ];
+    svgNode(svg, 'path', { d: 'M18 30V526', pathLength: 1, class: 'dg-stroke dg-draw', style: 'stroke:var(--line)' });
+    steps.forEach(([cy, label, tone], i) => {
+      const g = svgNode(svg, 'g', { class: `dg-${tone} dg-pop`, style: `--i:${i}`, 'font-weight': 700 });
+      svgNode(g, 'circle', { cx: 18, cy, r: 13, fill: 'var(--paper)', stroke: 'var(--tone)', 'stroke-width': 2 });
+      svgNode(g, 'text', { x: 18, y: cy + 5, 'text-anchor': 'middle' }, String(i + 1));
+      svgNode(g, 'text', { x: 42, y: cy + 5 }, label);
     });
-    tokens.forEach(([label, cx], i) => {
-      box(svg, { x: cx - 38, y: 126, w: 76, h: 36, label, tone: 'teal', index: i, solid: label === 'its' });
+
+    const tokens = [
+      ['toddlers [1, 2]', 'blue', ['[1, 2]', '[1, 4]', '[2, 6]']],
+      ['puzzles [2, 1]', 'teal', ['[2, 1]', '[2, 2]', '[4, 3]']]
+    ];
+    ['Query (Q)', 'Key (K)', 'Value (V)'].forEach((label, i) => {
+      svgNode(svg, 'text', { x: 42, y: 111 + i * 24, class: 'dg-pop', style: '--i:1' }, label);
+    });
+    tokens.forEach(([label, tone, vectors], i) => {
+      const cx = 200 + i * 148;
+      box(svg, { x: cx - 68, y: 10, w: 136, h: 40, label, tone });
+      arrow(svg, { x1: cx, y1: 52, x2: cx, y2: 84, tone, index: 1 });
+      const g = svgNode(svg, 'g', { class: `dg-box dg-${tone} dg-pop`, style: '--i:1' });
+      svgNode(g, 'rect', { x: cx - 68, y: 88, width: 136, height: 84, rx: 10 });
+      vectors.forEach((v, j) => svgNode(g, 'text', { x: cx, y: 111 + j * 24, 'text-anchor': 'middle' }, v));
+    });
+
+    svgNode(svg, 'text', { x: 229, y: 226, 'text-anchor': 'middle', class: 'dg-pop', style: '--i:2' }, 'α = softmax([6, 6] / √2) = [0.5, 0.5]');
+    box(svg, { x: 42, y: 236, w: 374, h: 32, label: '0.5·[2, 6] + 0.5·[4, 3] = [3, 4.5]', tone: 'blue', index: 2 });
+    box(svg, { x: 132, y: 278, w: 284, h: 32, label: '[2, 1] + [3, 4.5] = [5, 5.5]', tone: 'orange', index: 3 });
+
+    svgNode(svg, 'text', { x: 416, y: 343, 'text-anchor': 'end', class: 'dg-pop', style: '--i:4' }, 'FFN(x) = ReLU(x·W1)·W2');
+    const ffn = [
+      ['W1 = [[2, 0], [0, 1]]', '[10, 5.5]'],
+      ['ReLU', '[10, 5.5]'],
+      ['W2 = [[0.1, 0], [0, 4/11]]', '[1, 2]']
+    ];
+    ffn.forEach(([operation, result], i) => {
+      const y = 371 + i * 36;
+      svgNode(svg, 'text', { x: 42, y: y + 5, class: 'dg-pop', style: '--i:4' }, operation);
+      arrow(svg, { x1: 242, y1: y, x2: 278, y2: y, tone: 'purple', index: 4 });
+      box(svg, { x: 282, y: y - 14, w: 134, h: 28, label: result, tone: 'purple', index: 4 });
+    });
+    box(svg, { x: 132, y: 466, w: 284, h: 32, label: '[5, 5.5] + [1, 2] = [6, 7.5]', tone: 'orange', index: 5 });
+
+    const logits = [3, 3, 1.5];
+    const probabilities = softmax(logits, 1);
+    const output = svgNode(svg, 'g', { class: 'dg-pop', style: '--i:6', 'text-anchor': 'middle' });
+    svgNode(output, 'text', { x: 229, y: 557 }, 'W_out = [[0.5, 0, 0], [0, 0.4, 0.2]]');
+    svgNode(output, 'text', { x: 229, y: 580 }, `[6, 7.5] × W_out → logits [${logits.join(', ')}]`);
+    svgNode(output, 'text', { x: 229, y: 603, 'font-weight': 600 }, `Softmax ≈ [${probabilities.map(p => p.toFixed(2)).join(', ')}]`);
+    ['toddlers', 'kids', 'adults'].forEach((word, i) => {
+      const x = 42 + i * 128;
+      svgNode(output, 'text', { x: x + 59, y: 632 }, `${word} ${Math.round(probabilities[i] * 100)}%`);
+      svgNode(output, 'rect', { x, y: 641, width: 118, height: 8, rx: 4, fill: 'var(--soft)' });
+      svgNode(output, 'rect', { x, y: 641, width: 118 * probabilities[i], height: 8, rx: 4, class: 'dg-fill dg-teal dg-growx', style: '--i:7' });
+    });
+
+    svgNode(svg, 'line', { x1: 6, y1: 666, x2: 418, y2: 666, stroke: 'var(--line)' });
+    svgNode(svg, 'text', { x: 212, y: 687, 'text-anchor': 'middle', 'font-weight': 700 }, 'Vector trail for “puzzles”');
+    const trail = [
+      ['Input', '[2, 1]', 'teal'], ['Attention', '[3, 4.5]', 'blue'], ['Add', '[5, 5.5]', 'orange'],
+      ['FFN', '[1, 2]', 'purple'], ['Add', '[6, 7.5]', 'orange']
+    ];
+    trail.forEach(([label, vector, tone], i) => {
+      const x = 6 + i * 86;
+      svgNode(svg, 'text', { x: x + 34, y: 709, 'text-anchor': 'middle', class: 'dg-small' }, label);
+      box(svg, { x, y: 716, w: 68, h: 30, label: vector, tone, index: 7 + i });
+      if (i) arrow(svg, { x1: x - 16, y1: 731, x2: x - 3, y2: 731, tone, index: 7 + i });
     });
     return figure;
   };
@@ -460,22 +526,72 @@
 
   builders['mixture-of-experts'] = ({ svgNode, makeFigure, box, arrow }) => {
     const { figure, svg } = makeFigure({
-      title: 'A router picks a few experts',
-      alt: 'A token goes to a router, which sends it to two of four experts, experts 1 and 3. The other two experts do not run for this token.',
-      caption: 'In a sparse mixture-of-experts layer only the selected experts process each token, so total parameters can be much larger than those used per token. Other layers are usually shared, and the chosen experts here are illustrative.',
-      height: 232
+      title: 'MoE layer inside a Transformer block',
+      alt: 'Masked attention and the MoE layer each have a residual connection followed by layer normalization. For one token, the router scores four experts. Softmax gives probabilities of 0.55, 0.12, 0.25 and 0.08. Only experts 1 and 3 run. Their weights round to 0.7 and 0.3 after renormalization, giving a combined vector of [3.2, 3.4]. A linear layer and softmax predict the next token.',
+      caption: 'Each expert is a feed-forward network (FFN). The router scores all four for each token, but only the top two run. The weighted sum uses rounded weights. Each residual arrow adds the input back before normalization.',
+      width: 424, height: 716
     });
-    box(svg, { x: 12, y: 90, w: 80, label: 'Token', tone: 'blue', index: 0 });
-    arrow(svg, { x1: 92, y1: 112, x2: 128, y2: 112, tone: 'blue', index: 1 });
-    box(svg, { x: 132, y: 90, w: 84, label: 'Router', tone: 'purple', index: 2, solid: true });
-    const chosen = [true, false, true, false];
-    chosen.forEach((on, i) => {
-      const cy = 29 + i * 52;
-      svgNode(svg, 'path', { d: `M216 112L340 ${cy}`, pathLength: 1, class: on ? 'dg-stroke dg-draw dg-teal' : 'dg-dash dg-blue dg-pop', style: `--i:${3 + i}` });
-      box(svg, { x: 340, y: cy - 17, w: 120, h: 34, label: `Expert ${i + 1}`, tone: on ? 'teal' : 'blue', index: 3 + i, solid: on });
-      if (on) svgNode(svg, 'circle', { r: 6, class: 'dg-dot dg-teal dg-travel', style: `offset-path:path('M216 112L340 ${cy}')` });
+    figure.classList.add('dg-worked');
+    const layers = [
+      [8, 'Input token vectors', 'teal', 0],
+      [64, 'Masked multi-head attention', 'blue', 1],
+      [120, 'Add & LayerNorm', 'orange', 2],
+      [600, 'Add & LayerNorm', 'orange', 8],
+      [656, 'Linear + Softmax', 'teal', 9]
+    ];
+    layers.forEach(([y, label, tone, index], i) => {
+      box(svg, { x: 84, y, w: 256, h: 34, label, tone, index });
+      if (i < layers.length - 1) arrow(svg, { x1: 212, y1: y + 36, x2: 212, y2: y + 52, tone, index: index + 1 });
     });
-    svgNode(svg, 'text', { x: 174, y: 190, 'text-anchor': 'middle', class: 'dg-small' }, 'top-2 of 4 run');
+    svgNode(svg, 'text', { x: 212, y: 710, 'text-anchor': 'middle', class: 'dg-small dg-pop', style: '--i:9' }, 'next-token prediction');
+
+    // The two skips carry the input of each sublayer to its own addition.
+    const skips = [
+      { d: 'M84 25H14V137H62', x1: 62, x2: 82, y: 137, tx: 48, ty: 86, index: 2 },
+      { d: 'M340 137H410V617H362', x1: 362, x2: 342, y: 617, tx: 374, ty: 127, index: 8 }
+    ];
+    skips.forEach(({ d, x1, x2, y, tx, ty, index }) => {
+      const g = svgNode(svg, 'g', { class: 'dg-orange dg-pop', style: `--i:${index}` });
+      svgNode(g, 'path', { d, class: 'dg-dash dg-flow' });
+      svgNode(g, 'text', { x: tx, y: ty, 'text-anchor': 'middle', class: 'dg-small' }, 'residual');
+      arrow(svg, { x1, y1: y, x2, y2: y, tone: 'orange', index });
+    });
+
+    svgNode(svg, 'rect', { x: 26, y: 176, width: 372, height: 402, rx: 14, class: 'dg-stroke dg-purple' });
+    svgNode(svg, 'text', { x: 212, y: 200, 'text-anchor': 'middle', 'font-weight': 700 }, 'MoE layer · one token');
+    const logits = [2, 0.5, 1.2, 0.1];
+    const probabilities = softmax(logits, 1).map(p => p.toFixed(2));
+    box(svg, { x: 42, y: 212, w: 340, h: 32, label: `Router logits [${logits.map(v => v.toFixed(1)).join(', ')}]`, tone: 'purple', index: 3 });
+    arrow(svg, { x1: 212, y1: 246, x2: 212, y2: 260, tone: 'purple', index: 4 });
+    box(svg, { x: 42, y: 264, w: 340, h: 32, label: `Softmax ≈ [${probabilities.join(', ')}]`, tone: 'purple', index: 4 });
+    arrow(svg, { x1: 212, y1: 298, x2: 212, y2: 312, tone: 'purple', index: 5 });
+
+    const top = svgNode(svg, 'g', { class: 'dg-pop', style: '--i:5', 'text-anchor': 'middle' });
+    svgNode(top, 'text', { x: 212, y: 332, 'font-weight': 700 }, 'Top-2 · keep experts 1 and 3');
+    svgNode(top, 'text', { x: 212, y: 354 }, 'Renormalize using 0.55 + 0.25 = 0.80');
+    svgNode(top, 'text', { x: 124, y: 377 }, 'E1 → 0.55/0.80 ≈ 0.69');
+    svgNode(top, 'text', { x: 300, y: 377 }, 'E3 → 0.25/0.80 ≈ 0.31');
+    svgNode(top, 'text', { x: 212, y: 400, 'font-weight': 600 }, 'Rounded weights ≈ 0.7 / 0.3');
+
+    const outputs = ['[2, 4]', null, '[6, 2]', null];
+    outputs.forEach((output, i) => {
+      const cx = 80 + i * 88;
+      if (output) {
+        arrow(svg, { x1: 212, y1: 408, x2: cx, y2: 432, tone: 'teal', index: 6 });
+        arrow(svg, { x1: cx, y1: 506, x2: i === 0 ? 134 : 210, y2: 528, tone: 'teal', index: 7 });
+      } else {
+        svgNode(svg, 'path', { d: `M212 408L${cx} 432`, class: 'dg-dash dg-pop', style: '--i:6' });
+      }
+      const g = svgNode(svg, 'g', {
+        class: 'dg-box dg-pop', style: `--i:6;--tone:var(${output ? '--dg-teal' : '--muted'})`, 'text-anchor': 'middle'
+      });
+      svgNode(g, 'rect', { x: cx - 40, y: 434, width: 80, height: 70, rx: 10 });
+      svgNode(g, 'text', { x: cx, y: 454 }, `Expert ${i + 1}`);
+      svgNode(g, 'text', { x: cx, y: 474, class: 'dg-small' }, 'FFN');
+      svgNode(g, 'text', { x: cx, y: 495, class: output ? '' : 'dg-small' }, output || 'skipped');
+    });
+    box(svg, { x: 42, y: 532, w: 340, h: 32, label: '0.7·[2, 4] + 0.3·[6, 2] = [3.2, 3.4]', tone: 'teal', index: 7 });
+    arrow(svg, { x1: 212, y1: 580, x2: 212, y2: 596, tone: 'teal', index: 8 });
     return figure;
   };
 

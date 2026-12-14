@@ -8,6 +8,12 @@ body.dark{--dg-teal:#4fd1c5;--dg-blue:#6ea8ff;--dg-orange:#ffa15c;--dg-purple:#b
 .dg-figure text{font-family:'DM Sans',sans-serif;font-size:15px;fill:var(--ink)}
 .dg-figure .dg-small{font-size:13px;fill:var(--muted)}
 
+/* Give worked equations more room while keeping headings and captions aligned. */
+@media(max-width:480px){
+  .dg-figure.dg-worked{margin-inline:-16px;padding-inline:6px}
+  .dg-worked h3,.dg-worked figcaption{margin-inline:10px}
+}
+
 .dg-teal{--tone:var(--dg-teal)}.dg-blue{--tone:var(--dg-blue)}
 .dg-orange{--tone:var(--dg-orange)}.dg-purple{--tone:var(--dg-purple)}
 .dg-box rect{fill:color-mix(in srgb,var(--tone) 14%,var(--paper));stroke:var(--tone);stroke-width:2}
