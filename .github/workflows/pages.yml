@@ -15,7 +15,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check glossary content
+        run: python3 scripts/check-glossary.py
+      - name: Run tests
+        # Runs even if the glossary check fails, so one push reports every problem.
+        if: ${{ !cancelled() }}
+        run: node --test tests/*.test.js llm-lab/tests/*.test.js image-lab/tests/*.test.js
+
+  # Publishes only when every check passes.
   deploy:
+    needs: check
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

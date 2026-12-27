@@ -15,7 +15,7 @@ All 212 entries have explanations. JEV, Hermes, Orca, Herdr, Pi, Omp, and Karpat
 3. Under Settings → Pages → Build and deployment, choose **GitHub Actions** as the source.
 4. Run **Deploy AI Learning to GitHub Pages** from the Actions tab, or push another change to trigger deployment automatically.
 
-The workflow follows the portfolio's GitHub Pages setup and publishes only `index.html` and `.nojekyll`. No build tools or repository secrets are required.
+The workflow first runs the glossary check and all tests; if either fails, nothing is published and the current site stays live. It then publishes `index.html`, `.nojekyll`, `assets/`, `llm-lab/`, and `image-lab/`. No build tools or repository secrets are required.
 
 For the `urikatzz` account, the expected published address is `https://urikatzz.github.io/ai-learning/` after deployment succeeds. Nothing has been published by this package itself.
 
