@@ -1,12 +1,12 @@
 # AI Learning — Uri Katz
 
-A single-file, responsive AI glossary with 211 terms and six categories. Includes a searchable A–Z table, category filters, sort direction, light/dark themes, and dedicated hash-based term pages. No build, framework, or server is required.
+A single-file, responsive AI glossary with 212 terms and six categories. Includes a searchable A–Z table, category filters, sort direction, light/dark themes, and dedicated hash-based term pages. No build, framework, or server is required.
 
 ## Read the glossary
 
-Open `index.html` in a browser. Click any term to open its page. Each explained term has a short index definition, a deeper introduction, mechanics, a worked example, common pitfalls, related terms, and source links. Seven guided learning paths cover foundations, retrieval, agents, agent architectures, model adaptation/serving, and production AI engineering. Twenty-four responsive diagrams and 83 expandable self-checks reinforce the core concepts. Search includes the full explanations and related-term names. The examples are illustrative, not claims about Uri's personal experience. Hash links such as `index.html#term/rag` work locally and on GitHub Pages; browser Back and Forward work too.
+Open `index.html` in a browser. Click any term to open its page. Each explained term has a short index definition, a deeper introduction, mechanics, a worked example, common pitfalls, related terms, and source links. Seven guided learning paths cover foundations, retrieval, agents, agent architectures, model adaptation/serving, and production AI engineering. Twenty-four responsive diagrams and 84 expandable self-checks reinforce the core concepts. Search includes the full explanations and related-term names. The examples are illustrative, not claims about Uri's personal experience. Hash links such as `index.html#term/rag` work locally and on GitHub Pages; browser Back and Forward work too.
 
-All 211 entries have explanations. JEV, Hermes, Orca, Herdr, Pi, Omp, and Karpathy’s LLM Wiki are identified using their official references. Gool was removed. Herdr retains the original `#term/herder` route so existing bookmarks continue to work.
+All 212 entries have explanations. JEV, Hermes, Orca, Herdr, Pi, Omp, and Karpathy’s LLM Wiki are identified using their official references. Gool was removed. Herdr retains the original `#term/herder` route so existing bookmarks continue to work.
 
 ## GitHub Pages
 
@@ -23,7 +23,7 @@ The new foundations and production entries include explicit “When it matters�
 
 ## Edit content
 
-The `notes` array inside `index.html` contains the term data. Fields include `title`, `slug`, `category`, `what` (short summary), `detail` (deeper introduction), `how`, `example`, `watch`, `related`, and `sources`. Backtick-delimited text in article paragraphs renders as inline code; content is inserted as text, not HTML. Source keys resolve to the `sources` dictionary. Use unique slugs, existing titles for related links, and the six existing category keys. Set `pending: true` when the intended reference is ambiguous.
+The `notes` array inside `index.html` contains the term data. Fields include `title`, `slug`, `category`, `what` (short summary), `detail` (deeper introduction), `how`, `example`, `watch`, `related`, and `sources`. Backtick-delimited text in article paragraphs renders as inline code; content is inserted as text, not HTML. Source keys resolve to the `sources` dictionary. Use unique slugs, existing titles for related links, and the six existing category keys. Long entries can add `topics`: a list of subsections with `title`, `text`, and optional `items` (a numbered list of name and text pairs) and `diagram` (the key of an SVG builder in `assets/diagrams.js`). Set `pending: true` when the intended reference is ambiguous.
 
 Descriptions were reviewed and expanded on 11 November 2026, with additional entries added through 12 November 2026. The 149 learning-resource links include official documentation, practical tutorials, original papers, and creator-authored visual lessons and video courses. Resources are linked from the relevant entry. Product capabilities and documentation can change. The Karpathy wiki entry links to his original LLM Wiki proposal; his video course remains a separate learning resource.
 
@@ -120,6 +120,10 @@ Motion lives in `assets/ai-laptop.svg` (hero, CSS inside the SVG), `assets/motio
 The retrieval learning path includes **RAG vs maintained knowledge wiki (OKF)** at `index.html#term/rag-vs-knowledge-wiki`, with an index-navigation example, a comparison diagram, and a freshness self-check. It explains the label used in the reference image, retained artifacts in RAG, reusable wiki synthesis, and a combined retrieval workflow. Sources link to the original RAG paper and Karpathy’s LLM Wiki proposal.
 
 CLI-Anything is listed under platforms at `index.html#term/cli-anything`, with its builder workflow, CLI-Hub discovery, a Blender example, backend requirements, official sources, and a self-check.
+
+## Verifying AI-written code
+
+The entry at `index.html#term/verifying-ai-written-code` covers verification layers, prose engineering, review by blast radius, architectural drift, and seven working rules. It is one page split into topics, with four animated SVG diagrams placed beside the text they explain. It is also part of the capstone learning path.
 
 ## Image Generation Lab
 

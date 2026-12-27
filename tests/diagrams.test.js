@@ -1,6 +1,8 @@
 // tests/diagrams.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { softmax, arcPath, staggerDelay, pairwiseVerdict, has, builders, overviews } = require('../assets/diagrams.js');
 
 test('softmax at T=1 for logits 2,1 gives 73% / 27%', () => {
@@ -116,4 +118,15 @@ test('mixture-of-experts and transformers keep their simple overview diagrams', 
     assert.ok(labels.length > 0, slug);
   }
   assert.ok(Object.keys(overviews).every(has), 'every overview pairs with a detailed diagram');
+});
+
+test('every diagram named by a term topic has a builder with labels', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  const notes = JSON.parse(html.match(/const notes = ([\s\S]*?);\n/)[1]);
+  const keys = notes.flatMap(n => n.topics || []).map(t => t.diagram).filter(Boolean);
+  assert.ok(keys.length > 0);
+  for (const key of keys) {
+    assert.ok(has(key), key);
+    assert.ok(diagramText(key).length > 0, key);
+  }
 });

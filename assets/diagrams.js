@@ -1557,6 +1557,136 @@
     return figure;
   };
 
+  // --- Topic figures for "Verifying AI-written code" (referenced by note.topics, not by slug) ---
+  builders['verification-layers'] = ({ svgNode, makeFigure, box, arrow }) => {
+    const { figure, svg } = makeFigure({
+      title: 'Each layer catches what the last one missed',
+      alt: 'A diff with six bugs passes through three layers. Static analysis reads the code and leaves three bugs. Dynamic analysis runs the code and leaves one. Agentic verification reviews the diff and uses the app, leaving no known bugs before approval.',
+      caption: 'Cheap, fast checks run first, so slower ones have less to find. The bug counts are illustrative, and “no known bugs” does not mean “no bugs”.',
+      height: 478
+    });
+    const layers = [
+      { tone: 'blue', name: '1. Static analysis reads the code', checks: ['types · lint · complexity', 'duplication · dead code · dependency scan'] },
+      { tone: 'teal', name: '2. Dynamic analysis runs the code', checks: ['unit · integration · end-to-end tests', 'load tests · Lighthouse audit'] },
+      { tone: 'purple', name: '3. Agentic verification uses the app', checks: ['agent code review', 'agent browser testing'] }
+    ];
+    // Arrow between stages, with one dot per bug still in the diff.
+    const bugsLeft = (y, count, label, index) => {
+      arrow(svg, { x1: 60, y1: y, x2: 60, y2: y + 36, tone: 'blue', index });
+      for (let i = 0; i < count; i++) {
+        svgNode(svg, 'circle', { cx: 90 + i * 20, cy: y + 18, r: 6, class: 'dg-dot dg-orange dg-pop', style: `--i:${index}` });
+      }
+      svgNode(svg, 'text', { x: 90 + count * 20, y: y + 23, class: 'dg-small dg-pop', style: `--i:${index}` }, label);
+    };
+    box(svg, { x: 16, y: 8, w: 448, h: 36, label: 'Your diff', tone: 'orange', index: 0 });
+    bugsLeft(46, 6, '6 bugs', 1);
+    layers.forEach(({ tone, name, checks }, i) => {
+      const y = 86 + i * 116;
+      const index = 2 + i * 2;
+      const g = svgNode(svg, 'g', { class: `dg-box dg-${tone} dg-pop`, style: `--i:${index}` });
+      svgNode(g, 'rect', { x: 16, y, width: 448, height: 74, rx: 10 });
+      svgNode(g, 'text', { x: 32, y: y + 25 }, name);
+      checks.forEach((line, row) => svgNode(g, 'text', { x: 32, y: y + 45 + row * 18, class: 'dg-small' }, line));
+      bugsLeft(y + 76, [3, 1, 0][i], ['3 left', '1 left', 'no known bugs'][i], index + 1);
+    });
+    box(svg, { x: 16, y: 434, w: 448, h: 36, label: 'Approval', tone: 'teal', index: 8 });
+    return figure;
+  };
+
+  builders['prose-engineering'] = ({ svgNode, makeFigure, box, arrow }) => {
+    const { figure, svg } = makeFigure({
+      title: 'Move hard rules from prose into code',
+      alt: 'Three written rules become automatic checks: always use camelCase becomes a linter rule, never use any becomes strict types plus a lint rule, and always run tests becomes a hook plus CI. Prefer simple designs needs judgment, so it stays as prose.',
+      caption: 'If a tool can decide whether the rule was followed, let the tool enforce it. Keep prose for guidance that needs judgment.',
+      height: 262
+    });
+    svgNode(svg, 'text', { x: 121, y: 20, 'text-anchor': 'middle', class: 'dg-small' }, 'SKILL.md asks the model');
+    svgNode(svg, 'text', { x: 367, y: 20, 'text-anchor': 'middle', class: 'dg-small' }, 'code checks every time');
+    const rules = [
+      ['ALWAYS use camelCase', 'Lint rule', 'teal'],
+      ['NEVER use `any`', 'Strict types + lint', 'teal'],
+      ['ALWAYS run the tests', 'Hook + CI', 'teal'],
+      ['Prefer simple designs', 'Judgment: keep prose', 'blue']
+    ];
+    rules.forEach(([prose, check, tone], i) => {
+      const y = 34 + i * 56;
+      box(svg, { x: 16, y, w: 210, label: prose, tone: tone === 'teal' ? 'orange' : 'blue', index: i * 2 });
+      arrow(svg, { x1: 230, y1: y + 22, x2: 266, y2: y + 22, tone, index: i * 2 + 1 });
+      box(svg, { x: 270, y, w: 194, label: check, tone, index: i * 2 + 1 });
+    });
+    return figure;
+  };
+
+  builders['review-by-blast-radius'] = ({ svgNode, makeFigure }) => {
+    const { figure, svg } = makeFigure({
+      title: 'Review effort follows blast radius',
+      alt: 'Branches leave main and merge back. The branches fix/typo, style/button, docs/readme and feat/search-filters merge once checks pass. The branch feat/new-login-flow stops at a review gate, where a person must approve it before it merges.',
+      caption: 'Low-risk branches keep flowing while the risky one waits for a person. Risk depends on what the change can break, not on how many lines it has.',
+      height: 296
+    });
+    const main = 44;
+    svgNode(svg, 'text', { x: 16, y: 24 }, 'main');
+    svgNode(svg, 'path', { d: `M16 ${main}H462M454 ${main - 6}L462 ${main}L454 ${main + 6}`, class: 'dg-stroke', style: 'stroke:var(--ink);stroke-width:3' });
+    const branches = [
+      { from: 50, to: 162, y: 100, name: 'fix/typo' },
+      { from: 178, to: 290, y: 100, name: 'style/button' },
+      { from: 316, to: 424, y: 100, name: 'docs/readme' },
+      { from: 36, to: 304, y: 154, name: 'feat/search-filters' },
+      { from: 22, to: 440, y: 208, name: 'feat/new-login-flow', risky: true }
+    ];
+    branches.forEach(({ from, to, y, name, risky }, i) => {
+      const g = svgNode(svg, 'g', { class: risky ? 'dg-orange' : 'dg-teal' });
+      const out = `M${from} ${main}C${from + 10} ${main} ${from + 4} ${y} ${from + 24} ${y}H${to - 24}`;
+      const back = `C${to - 4} ${y} ${to - 10} ${main} ${to} ${main}`;
+      if (risky) {
+        svgNode(g, 'path', { d: out, pathLength: 1, class: 'dg-stroke dg-draw', style: `--i:${i * 2};stroke-width:3` });
+        // The fade-in sits on a wrapper: dg-pop and dg-flow both set `animation`, so one element cannot run both.
+        const pending = svgNode(g, 'g', { class: 'dg-pop', style: `--i:${i * 2 + 5}` });
+        svgNode(pending, 'path', { d: `M${to - 24} ${y}${back}`, class: 'dg-dash dg-flow' });
+        svgNode(g, 'circle', { cx: to, cy: main, r: 8, class: 'dg-stroke dg-pop', style: `--i:${i * 2 + 7};fill:var(--paper);stroke-width:3` });
+      } else {
+        svgNode(g, 'path', { d: out + back, pathLength: 1, class: 'dg-stroke dg-draw', style: `--i:${i * 2}` });
+        svgNode(g, 'circle', { cx: to, cy: main, r: 5, class: 'dg-dot dg-pop', style: `--i:${i * 2 + 5}` });
+      }
+      svgNode(svg, 'text', { x: (from + to) / 2, y: y + 19, 'text-anchor': 'middle', class: 'dg-small' }, name);
+    });
+    const legend = [['dg-teal', 'Small radius: checks pass, then merge'], ['dg-orange', 'Large radius: a person approves first']];
+    legend.forEach(([tone, label], i) => {
+      svgNode(svg, 'circle', { cx: 24, cy: 256 + i * 24, r: 6, class: `dg-dot ${tone}` });
+      svgNode(svg, 'text', { x: 40, y: 261 + i * 24, class: 'dg-small' }, label);
+    });
+    return figure;
+  };
+
+  builders['architectural-drift'] = ({ svgNode, makeFigure, box, arrow }) => {
+    const { figure, svg } = makeFigure({
+      title: 'Every change works, but the design erodes',
+      alt: 'In the planned design the UI calls a service and the service calls the database. After many changes the UI also reads the database directly and calls a copied version of the service.',
+      caption: 'The tests can stay green the whole time, because the behavior is still right. A dependency rule or a design review is what notices the orange paths.',
+      height: 250
+    });
+    const layers = ['UI', 'Service', 'Database'];
+    const stack = (x, w, start) => layers.forEach((label, i) => {
+      const y = 40 + i * 72;
+      box(svg, { x, y, w, label, tone: 'blue', index: start + i });
+      if (i < 2) arrow(svg, { x1: x + w / 2, y1: y + 46, x2: x + w / 2, y2: y + 70, tone: 'blue', index: start + i + 1 });
+    });
+    svgNode(svg, 'text', { x: 62, y: 22, 'text-anchor': 'middle' }, 'Planned');
+    svgNode(svg, 'text', { x: 340, y: 22, 'text-anchor': 'middle' }, 'After many changes');
+    stack(12, 100, 0);
+    stack(242, 104, 4);
+    // Shortcut that skips the service layer.
+    const shortcut = svgNode(svg, 'g', { class: 'dg-orange dg-pop', style: '--i:8' });
+    svgNode(shortcut, 'path', { d: 'M240 62C196 62 196 206 238 206', class: 'dg-dash dg-flow' });
+    svgNode(shortcut, 'path', { d: 'M230 201L238 206L230 211', class: 'dg-stroke' });
+    svgNode(svg, 'text', { x: 200, y: 138, 'text-anchor': 'end', class: 'dg-small dg-pop', style: '--i:8' }, 'shortcut');
+    // Second copy of the same logic.
+    box(svg, { x: 376, y: 112, w: 92, label: 'Copy', tone: 'orange', index: 9 });
+    arrow(svg, { x1: 348, y1: 72, x2: 410, y2: 108, tone: 'orange', index: 9 });
+    arrow(svg, { x1: 410, y1: 160, x2: 350, y2: 198, tone: 'orange', index: 10 });
+    return figure;
+  };
+
   // Simpler overview diagrams shown above a term's detailed worked example.
   const overviews = {};
 
